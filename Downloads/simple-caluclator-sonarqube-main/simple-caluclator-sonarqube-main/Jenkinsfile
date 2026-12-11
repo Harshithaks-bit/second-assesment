@@ -16,6 +16,15 @@ pipeline {
             }
         }
 
+        // TEMPORARY CHECKING STAGE
+        stage('Check Project Files') {
+            steps {
+                bat 'echo Checking project files'
+                bat 'dir'
+                bat 'dir /s /b pom.xml'
+            }
+        }
+
         stage('Build Application') {
             steps {
                 bat 'call "C:\\apache-maven-3.9.11\\bin\\mvn.cmd" clean package'
