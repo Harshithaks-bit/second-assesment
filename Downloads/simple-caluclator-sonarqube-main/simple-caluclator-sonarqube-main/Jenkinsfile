@@ -1,0 +1,64 @@
+
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'sharadhi2013/jenkins-java-app'
+        DOCKER_CREDENTIALS = 'dockerhub-credentials'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/sharadhishreebv-arch/simple-caluclator-sonarqube.git'
+            }
+        }
+
+        stage('Build Application') {
+            steps {
+                bat 'call "C:\\apache-maven-3.9.11\\bin\\mvn.cmd" clean package'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withCredentials([string(credentialsId: 'jenkins-sonar-token-2', variable: 'SONAR_TOKEN')]) {
+                    bat 'call "C:\\apache-maven-3.9.11\\bin\\mvn.cmd" sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN% -Dsonar.projectKey=simple-calculator'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    docker.build("${DOCKER_IMAGE}:${BUILD_NUMBER}")
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                script {
+                    docker.withRegistry(
+                        'https://index.docker.io/v1/',
+                        DOCKER_CREDENTIALS
+                    ) {
+                        docker.image("${DOCKER_IMAGE}:${BUILD_NUMBER}").push()
+                        docker.image("${DOCKER_IMAGE}:${BUILD_NUMBER}").push('latest')
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Docker image successfully pushed to Docker Hub!'
+        }
+        failure {
+            echo 'Pipeline execution failed!'
+        }
+    }
+}
